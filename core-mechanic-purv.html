@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Core Mechanic — Probe → Update → Remedy → Verify</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+  :root { --transition: 0.25s ease; }
+
+  [data-theme="dark"] {
+    --bg: #07090e;
+    --surface: #0c1019;
+    --surface-2: #111723;
+    --border: #1a2438;
+    --border-hi: #243352;
+    --text: #d4dce8;
+    --text-dim: #5e6e88;
+    --text-muted: #2e3c54;
+    --cyan: #22d3ee;
+    --cyan-dim: #22d3ee18;
+    --cyan-glow: #22d3ee30;
+    --orange: #f59e0b;
+    --orange-dim: #f59e0b14;
+    --green: #34d399;
+    --green-dim: #34d39914;
+    --rose: #fb7185;
+    --rose-dim: #fb718514;
+    --purple: #a78bfa;
+    --purple-dim: #a78bfa14;
+    --blue: #60a5fa;
+    --blue-dim: #60a5fa12;
+    --phase-num-opacity: 0.12;
+    --grid-opacity: 0.15;
+    --white: #fff;
+    --toggle-bg: #1a2438;
+    --toggle-knob: #d4dce8;
+  }
+
+  [data-theme="light"] {
+    --bg: #f0f2f5;
+    --surface: #ffffff;
+    --surface-2: #f7f8fa;
+    --border: #dfe3ea;
+    --border-hi: #c4ccd8;
+    --text: #1a1d23;
+    --text-dim: #5e6a7a;
+    --text-muted: #a0aab8;
+    --cyan: #0891b2;
+    --cyan-dim: #0891b212;
+    --cyan-glow: #0891b220;
+    --orange: #d97706;
+    --orange-dim: #d9770610;
+    --green: #16a34a;
+    --green-dim: #16a34a10;
+    --rose: #e11d48;
+    --rose-dim: #e11d4810;
+    --purple: #7c3aed;
+    --purple-dim: #7c3aed10;
+    --blue: #2563eb;
+    --blue-dim: #2563eb10;
+    --phase-num-opacity: 0.07;
+    --grid-opacity: 0.08;
+    --white: #1a1d23;
+    --toggle-bg: #dfe3ea;
+    --toggle-knob: #ffffff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text);
+    min-height: 100vh;
+    padding: 40px 24px;
+    display: flex;
+    justify-content: center;
+    overflow-x: hidden;
+    transition: background var(--transition), color var(--transition);
+  }
+
+  .page { width: 1120px; max-width: 100%; }
+
+  /* ── HEADER ── */
+  .header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    padding-bottom: 32px; border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+  .header-badge {
+    font-size: 8px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--cyan); background: var(--cyan-dim); border: 1px solid var(--cyan-glow);
+    padding: 4px 10px; border-radius: 3px; margin-bottom: 10px; display: inline-block;
+  }
+  .header h1 {
+    font-family: 'Outfit', sans-serif; font-size: 32px; font-weight: 800;
+    color: var(--white); letter-spacing: -0.03em; line-height: 1.1;
+  }
+  .header h1 .arrow { color: var(--cyan); font-weight: 400; margin: 0 6px; }
+  .header-sub {
+    font-size: 12px; color: var(--text-dim); margin-top: 8px; line-height: 1.5;
+    max-width: 560px;
+  }
+  .header-right { text-align: right; }
+  .header-meta { font-size: 9px; color: var(--text-muted); line-height: 1.7; }
+
+  /* ── DUAL NATURE BANNER ── */
+  .dual-banner {
+    display: grid; grid-template-columns: 1fr 48px 1fr; gap: 0;
+    margin-bottom: 40px; align-items: center;
+  }
+  .dual-card {
+    padding: 20px 24px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .dual-card-label {
+    font-size: 8px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .dual-card-label.cyan { color: var(--cyan); }
+  .dual-card-label.orange { color: var(--orange); }
+  .dual-card-text { font-family: 'Outfit', sans-serif; font-size: 15px; font-weight: 600; color: var(--white); line-height: 1.4; }
+  .dual-card-detail { font-size: 10px; color: var(--text-dim); margin-top: 6px; line-height: 1.5; }
+  .dual-connector {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: var(--text-muted); font-weight: 600;
+  }
+
+  /* ── LOOP SECTION ── */
+  .loop-section { margin-bottom: 48px; }
+  .section-label {
+    font-size: 9px; font-weight: 700; color: var(--text-muted);
+    letter-spacing: 0.12em; text-transform: uppercase;
+    margin-bottom: 20px; padding-left: 2px;
+  }
+
+  /* ── THE FOUR PHASES ── */
+  .phases {
+    display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 3px;
+    position: relative;
+  }
+
+  .phase {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 24px 20px; position: relative;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  .phase:hover { border-color: var(--border-hi); }
+
+  .phase-number {
+    font-size: 48px; font-weight: 800; font-family: 'Outfit', sans-serif;
+    line-height: 1; margin-bottom: 4px; opacity: var(--phase-num-opacity);
+    position: absolute; top: 16px; right: 18px;
+  }
+
+  .phase-icon {
+    width: 36px; height: 36px; border-radius: 8px; display: flex;
+    align-items: center; justify-content: center; font-size: 16px;
+    margin-bottom: 14px; position: relative;
+  }
+
+  .phase-name {
+    font-family: 'Outfit', sans-serif; font-size: 18px; font-weight: 700;
+    color: var(--white); margin-bottom: 4px;
+  }
+  .phase-one-liner {
+    font-size: 10px; color: var(--text-dim); margin-bottom: 16px;
+    line-height: 1.4; min-height: 28px;
+  }
+
+  .phase-what {
+    font-size: 9px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
+  }
+
+  .phase-items { display: flex; flex-direction: column; gap: 6px; }
+  .phase-item {
+    font-size: 10px; color: var(--text-dim); line-height: 1.45;
+    display: flex; align-items: flex-start; gap: 8px;
+  }
+  .phase-item-bullet { flex-shrink: 0; font-weight: 700; margin-top: 1px; }
+
+  .phase-feedback {
+    margin-top: 14px; padding: 10px 12px; border-radius: 6px;
+    font-size: 9px; line-height: 1.5;
+  }
+  .phase-feedback-label {
+    font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    margin-bottom: 4px; font-size: 8px;
+  }
+
+  /* Phase colors */
+  .phase.probe { border-top: 2px solid var(--cyan); }
+  .phase.probe .phase-icon { background: var(--cyan-dim); color: var(--cyan); }
+  .phase.probe .phase-number { color: var(--cyan); }
+  .phase.probe .phase-what { color: var(--cyan); }
+  .phase.probe .phase-item-bullet { color: var(--cyan); }
+  .phase.probe .phase-feedback { background: var(--cyan-dim); border: 1px solid #22d3ee20; }
+  .phase.probe .phase-feedback-label { color: var(--cyan); }
+  .phase.probe:hover { box-shadow: 0 0 40px -10px #22d3ee15; }
+
+  .phase.update { border-top: 2px solid var(--orange); }
+  .phase.update .phase-icon { background: var(--orange-dim); color: var(--orange); }
+  .phase.update .phase-number { color: var(--orange); }
+  .phase.update .phase-what { color: var(--orange); }
+  .phase.update .phase-item-bullet { color: var(--orange); }
+  .phase.update .phase-feedback { background: var(--orange-dim); border: 1px solid #f59e0b18; }
+  .phase.update .phase-feedback-label { color: var(--orange); }
+  .phase.update:hover { box-shadow: 0 0 40px -10px #f59e0b15; }
+
+  .phase.remedy { border-top: 2px solid var(--green); }
+  .phase.remedy .phase-icon { background: var(--green-dim); color: var(--green); }
+  .phase.remedy .phase-number { color: var(--green); }
+  .phase.remedy .phase-what { color: var(--green); }
+  .phase.remedy .phase-item-bullet { color: var(--green); }
+  .phase.remedy .phase-feedback { background: var(--green-dim); border: 1px solid #34d39918; }
+  .phase.remedy .phase-feedback-label { color: var(--green); }
+  .phase.remedy:hover { box-shadow: 0 0 40px -10px #34d39915; }
+
+  .phase.verify { border-top: 2px solid var(--purple); }
+  .phase.verify .phase-icon { background: var(--purple-dim); color: var(--purple); }
+  .phase.verify .phase-number { color: var(--purple); }
+  .phase.verify .phase-what { color: var(--purple); }
+  .phase.verify .phase-item-bullet { color: var(--purple); }
+  .phase.verify .phase-feedback { background: var(--purple-dim); border: 1px solid #a78bfa18; }
+  .phase.verify .phase-feedback-label { color: var(--purple); }
+  .phase.verify:hover { box-shadow: 0 0 40px -10px #a78bfa15; }
+
+  /* ── ARROW STRIP ── */
+  .arrow-strip {
+    display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 3px;
+    margin-top: 3px; margin-bottom: 40px;
+  }
+  .arrow-cell {
+    display: flex; align-items: center; justify-content: center;
+    height: 28px; position: relative;
+  }
+  .arrow-cell svg { width: 100%; height: 16px; }
+  .arrow-return {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 6px 0;
+  }
+  .arrow-return-line {
+    flex: 1; height: 1px; border-top: 1px dashed var(--text-muted);
+  }
+  .arrow-return-text {
+    font-size: 8px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-muted); white-space: nowrap;
+  }
+
+  /* ── STATE BOX ── */
+  .state-section { margin-bottom: 48px; }
+  .state-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px; }
+
+  .state-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 20px 22px;
+  }
+  .state-card-label {
+    font-size: 8px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .state-card-label.blue { color: var(--blue); }
+  .state-card-label.rose { color: var(--rose); }
+  .state-card-label.purple { color: var(--purple); }
+
+  .state-var {
+    font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 600; color: var(--white);
+    margin-bottom: 2px;
+  }
+  .state-var code {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 400;
+    padding: 2px 6px; border-radius: 3px; margin-left: 6px;
+  }
+  .state-var code.blue { background: var(--blue-dim); color: var(--blue); }
+  .state-var code.rose { background: var(--rose-dim); color: var(--rose); }
+  .state-var code.purple { background: var(--purple-dim); color: var(--purple); }
+
+  .state-desc { font-size: 10px; color: var(--text-dim); line-height: 1.5; margin-top: 6px; }
+  .state-example {
+    margin-top: 10px; padding: 10px 12px; background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 5px;
+    font-size: 9px; color: var(--text-dim); line-height: 1.6;
+  }
+  .state-example strong { color: var(--text); font-weight: 600; }
+
+  /* ── UX PATTERNS ── */
+  .patterns-section { margin-bottom: 48px; }
+  .patterns-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+
+  .pattern-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 22px 24px; transition: border-color 0.2s ease;
+  }
+  .pattern-card:hover { border-color: var(--border-hi); }
+  .pattern-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .pattern-icon {
+    width: 30px; height: 30px; border-radius: 6px; display: flex;
+    align-items: center; justify-content: center; font-size: 13px;
+    flex-shrink: 0;
+  }
+  .pattern-icon.cyan { background: var(--cyan-dim); color: var(--cyan); }
+  .pattern-icon.green { background: var(--green-dim); color: var(--green); }
+  .pattern-icon.orange { background: var(--orange-dim); color: var(--orange); }
+  .pattern-icon.rose { background: var(--rose-dim); color: var(--rose); }
+
+  .pattern-name { font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 700; color: var(--white); }
+  .pattern-desc { font-size: 10px; color: var(--text-dim); line-height: 1.5; }
+
+  .chip-demo { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+  .chip {
+    font-size: 10px; padding: 6px 12px; border-radius: 14px;
+    border: 1px solid var(--border-hi); color: var(--text);
+    background: var(--surface-2); transition: all 0.2s ease;
+    cursor: default;
+  }
+  .chip:hover { background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan); }
+  .chip.active { background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan); }
+
+  .disc-steps { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .disc-step {
+    display: flex; align-items: center; gap: 8px; font-size: 10px;
+    color: var(--text-dim); line-height: 1.4;
+  }
+  .disc-num {
+    width: 18px; height: 18px; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center; font-size: 8px;
+    font-weight: 700; flex-shrink: 0;
+  }
+  .disc-num.cyan { background: var(--cyan-dim); color: var(--cyan); }
+  .disc-num.green { background: var(--green-dim); color: var(--green); }
+  .disc-num.orange { background: var(--orange-dim); color: var(--orange); }
+  .disc-num.rose { background: var(--rose-dim); color: var(--rose); }
+
+  .unsteer-demo {
+    margin-top: 12px; padding: 12px; background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 6px;
+  }
+  .unsteer-row {
+    display: flex; align-items: center; gap: 8px; font-size: 10px;
+    margin-bottom: 5px;
+  }
+  .unsteer-row:last-child { margin-bottom: 0; }
+  .unsteer-label { color: var(--text-muted); width: 56px; flex-shrink: 0; text-align: right; font-size: 9px; }
+  .unsteer-chips { display: flex; gap: 4px; flex: 1; }
+  .usteer-chip {
+    font-size: 9px; padding: 3px 8px; border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .usteer-chip.first { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); }
+  .usteer-chip.dim { color: var(--text-muted); }
+  .usteer-chip.shifted { border-color: var(--orange); color: var(--orange); background: var(--orange-dim); }
+
+  /* ── RIGHTNESS / WRONGNESS ── */
+  .signals-section { margin-bottom: 48px; }
+  .signals-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px; }
+  .signal-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 20px 22px;
+  }
+  .signal-card-title {
+    font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 700;
+    margin-bottom: 10px; display: flex; align-items: center; gap: 8px;
+  }
+  .signal-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .signal-items { display: flex; flex-direction: column; gap: 5px; }
+  .signal-item {
+    font-size: 10px; color: var(--text-dim); line-height: 1.4;
+    display: flex; align-items: flex-start; gap: 6px;
+  }
+  .signal-item-icon { flex-shrink: 0; font-size: 11px; }
+
+  /* ── FOOTER ── */
+  .footer {
+    padding-top: 24px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .footer-text { font-size: 9px; color: var(--text-muted); }
+  .footer-dots { display: flex; gap: 6px; }
+  .footer-dot { width: 5px; height: 5px; border-radius: 50%; }
+
+  /* ── SUBTLE GRID BG ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: -1;
+    background-image:
+      linear-gradient(var(--border) 0.5px, transparent 0.5px),
+      linear-gradient(90deg, var(--border) 0.5px, transparent 0.5px);
+    background-size: 48px 48px;
+    opacity: var(--grid-opacity);
+    pointer-events: none;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .phase { animation: fadeIn 0.5s ease both; }
+  .phase:nth-child(1) { animation-delay: 0.05s; }
+  .phase:nth-child(2) { animation-delay: 0.1s; }
+  .phase:nth-child(3) { animation-delay: 0.15s; }
+  .phase:nth-child(4) { animation-delay: 0.2s; }
+  /* ── THEME TOGGLE ── */
+  .theme-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+  .theme-toggle-label { font-size: 9px; color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 500; }
+  .toggle-track {
+    width: 42px; height: 24px; background: var(--toggle-bg); border-radius: 12px;
+    position: relative; transition: background var(--transition);
+  }
+  .toggle-knob {
+    width: 18px; height: 18px; background: var(--toggle-knob); border-radius: 50%;
+    position: absolute; top: 3px; left: 3px; transition: transform var(--transition);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  [data-theme="dark"] .toggle-knob { transform: translateX(18px); }
+  .toggle-icons {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 5px; position: absolute; inset: 0;
+    font-size: 10px; pointer-events: none; line-height: 24px;
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div>
+      <div class="header-badge">Core Mechanic</div>
+      <h1>Probe <span class="arrow">→</span> Update <span class="arrow">→</span> Remedy <span class="arrow">→</span> Verify</h1>
+      <div class="header-sub">Every steering action is simultaneously an <strong style="color:var(--cyan)">intervention</strong> (show proof / reduce friction) and a <strong style="color:var(--orange)">measurement</strong> (does the user engage with this blocker topic?). The loop runs once per probe, updating belief in real time.</div>
+    </div>
+    <div class="header-right">
+      <div class="header-meta">
+        intent_mechanics v0.1<br>
+        loop cadence: per-probe<br>
+        max probes/page: 2
+      </div>
+      <div class="theme-toggle" onclick="toggleTheme()">
+        <span class="theme-toggle-label">Theme</span>
+        <div class="toggle-track">
+          <div class="toggle-icons"><span>☀️</span><span>🌙</span></div>
+          <div class="toggle-knob"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DUAL NATURE -->
+  <div class="dual-banner">
+    <div class="dual-card">
+      <div class="dual-card-label cyan">↳ Intervention side</div>
+      <div class="dual-card-text">Show proof · Reduce friction · Surface answers</div>
+      <div class="dual-card-detail">User sees a helpful shortcut — a proof card, a safety explainer, a pricing breakdown. It's useful content regardless of the system's intent.</div>
+    </div>
+    <div class="dual-connector">&amp;</div>
+    <div class="dual-card">
+      <div class="dual-card-label orange">↳ Measurement side</div>
+      <div class="dual-card-text">Click · Dwell · Ignore · Proceed</div>
+      <div class="dual-card-detail">Every interaction (or non-interaction) is an implicit signal. Did they click? How long did they stay? Did they progress after? That's your feedback channel.</div>
+    </div>
+  </div>
+
+  <!-- THE FOUR PHASES -->
+  <div class="loop-section">
+    <div class="section-label">The Loop — 4 phases, 1 per probe</div>
+    <div class="phases">
+
+      <!-- PROBE -->
+      <div class="phase probe">
+        <div class="phase-number">01</div>
+        <div class="phase-icon">🔍</div>
+        <div class="phase-name">Probe</div>
+        <div class="phase-one-liner">Pick the best-guess nudge targeting the top barrier</div>
+
+        <div class="phase-what">What happens</div>
+        <div class="phase-items">
+          <div class="phase-item"><span class="phase-item-bullet">→</span> System reads current barrier distribution</div>
+          <div class="phase-item"><span class="phase-item-bullet">→</span> Selects a lightweight "curiosity chip" or proof card targeting the #1 barrier</div>
+          <div class="phase-item"><span class="phase-item-bullet">→</span> Surfaces it naturally — between questions, as a chip carousel, or as inline content</div>
+        </div>
+
+        <div class="phase-feedback">
+          <div class="phase-feedback-label">User feels</div>
+          "Oh, helpful shortcut" — optional, non-intrusive. They don't know they're being probed.
+        </div>
+      </div>
+
+      <!-- UPDATE -->
+      <div class="phase update">
+        <div class="phase-number">02</div>
+        <div class="phase-icon">📊</div>
+        <div class="phase-name">Update</div>
+        <div class="phase-one-liner">Observe response — confirm, unsteer, or stop</div>
+
+        <div class="phase-what">What happens</div>
+        <div class="phase-items">
+          <div class="phase-item"><span class="phase-item-bullet">→</span> <strong>Engaged:</strong> barrier confirmed. Keep going.</div>
+          <div class="phase-item"><span class="phase-item-bullet">→</span> <strong>Ignored + different action:</strong> wrong guess. Unsteer — reclassify to new top barrier.</div>
+          <div class="phase-item"><span class="phase-item-bullet">→</span> <strong>Ignored + nothing:</strong> uncertain. Stop probing — fall back to default flow.</div>
+        </div>
+
+        <div class="phase-feedback">
+          <div class="phase-feedback-label">System learns</div>
+          Barrier probabilities shift. If price probe ignored but safety clicked → P(risk) ▲, P(price) ▼. This is the Bayesian update.
+        </div>
+      </div>
+
+      <!-- REMEDY -->
+      <div class="phase remedy">
+        <div class="phase-number">03</div>
+        <div class="phase-icon">💊</div>
+        <div class="phase-name">Remedy</div>
+        <div class="phase-one-liner">Deliver the right proof for the confirmed barrier</div>
+
+        <div class="phase-what">What happens</div>
+        <div class="phase-items">
+          <div class="phase-item"><span class="phase-item-bullet">→</span> Expand the matched proof module (safety card, pricing breakdown, testimonials, etc.)</div>
+          <div class="phase-item"><span class="phase-item-bullet">→</span> Include a soft CTA inside ("Continue", "See plan options")</div>
+          <div class="phase-item"><span class="phase-item-bullet">→</span> If funnel: inject a dynamic interstitial screen before the next step</div>
+        </div>
+
+        <div class="phase-feedback">
+          <div class="phase-feedback-label">User feels</div>
+          "This answers exactly what I was worried about." They engage because it's relevant — not because it was pushed.
+        </div>
+      </div>
+
+      <!-- VERIFY -->
+      <div class="phase verify">
+        <div class="phase-number">04</div>
+        <div class="phase-icon">✓</div>
+        <div class="phase-name">Verify</div>
+        <div class="phase-one-liner">Did the intervention actually reduce friction?</div>
+
+        <div class="phase-what">Measure</div>
+        <div class="phase-items">
+          <div class="phase-item"><span class="phase-item-bullet">→</span> Did they engage with the proof module? (dwell ≥ threshold)</div>
+          <div class="phase-item"><span class="phase-item-bullet">→</span> Did progression rate increase? (next step within T seconds)</div>
+          <div class="phase-item"><span class="phase-item-bullet">→</span> Did time-to-next-step decrease?</div>
+          <div class="phase-item"><span class="phase-item-bullet">→</span> Downstream: did checkout completion go up?</div>
+        </div>
+
+        <div class="phase-feedback">
+          <div class="phase-feedback-label">Feeds back to</div>
+          Training data. Log (state, probe, outcome) for every session. This trains the next-generation policy.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Return arrow -->
+    <div class="arrow-strip">
+      <div class="arrow-return">
+        <div class="arrow-return-line"></div>
+        <div class="arrow-return-text">loop repeats (max 2 probes per page) · if barrier unresolved → try #2 best guess · if resolved → proceed</div>
+        <div class="arrow-return-line"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SESSION STATE -->
+  <div class="state-section">
+    <div class="section-label">State Maintained — per user / session</div>
+    <div class="state-grid">
+
+      <div class="state-card">
+        <div class="state-card-label blue">Intent</div>
+        <div class="state-var">p_buySoon <code class="blue">float 0–1</code></div>
+        <div class="state-desc">Probability of purchase within session or 24h. Derived from goal-directed behaviors: clicking CTA areas, spending time on pricing, direct URL entry vs browsing.</div>
+        <div class="state-example">
+          <strong>Low:</strong> random browsing, bouncing between pages<br>
+          <strong>Med:</strong> clicked ad, reading product pages<br>
+          <strong>High:</strong> returned to pricing, started intake
+        </div>
+      </div>
+
+      <div class="state-card">
+        <div class="state-card-label rose">Friction</div>
+        <div class="state-var">p_hesitating <code class="rose">float 0–1</code></div>
+        <div class="state-desc">Probability they're blocked or uncertain vs. just browsing. Derived from slowing down, backtracking, rereading sections, abandoning form fields.</div>
+        <div class="state-example">
+          <strong>Low:</strong> smooth forward progress<br>
+          <strong>Med:</strong> pausing at pricing, hovering FAQs<br>
+          <strong>High:</strong> backtracking, re-reading, stalling at checkout
+        </div>
+      </div>
+
+      <div class="state-card">
+        <div class="state-card-label purple">Barrier Distribution</div>
+        <div class="state-var">P(barrier) <code class="purple">dict</code></div>
+        <div class="state-desc">Probability distribution over barrier categories. Sums to 1. Updated on every probe response. Initialized from traffic source + segment data.</div>
+        <div class="state-example">
+          <strong>price:</strong> 0.45 &nbsp; <strong>trust:</strong> 0.30<br>
+          <strong>risk:</strong> 0.15 &nbsp; <strong>logistics:</strong> 0.10
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- UX PATTERNS -->
+  <div class="patterns-section">
+    <div class="section-label">UX Patterns — how probes feel to the user</div>
+    <div class="patterns-grid">
+
+      <div class="pattern-card">
+        <div class="pattern-card-header">
+          <div class="pattern-icon cyan">💬</div>
+          <div class="pattern-name">Curiosity Chips</div>
+        </div>
+        <div class="pattern-desc">Worded as helpful shortcuts, not diagnostic questions. "What's included in the price" not "Are you concerned about price?" Users self-select into barrier topics without feeling interrogated.</div>
+        <div class="chip-demo">
+          <div class="chip active">What's included in the price</div>
+          <div class="chip">Safety: what to expect</div>
+          <div class="chip">See real results</div>
+          <div class="chip">How the process works</div>
+        </div>
+      </div>
+
+      <div class="pattern-card">
+        <div class="pattern-card-header">
+          <div class="pattern-icon green">📖</div>
+          <div class="pattern-name">Progressive Disclosure</div>
+        </div>
+        <div class="pattern-desc">Small chip → expanded proof module → soft CTA inside. Content unfolds on demand. If no engagement within N seconds → try alternate chip, then stop.</div>
+        <div class="disc-steps">
+          <div class="disc-step"><div class="disc-num cyan">1</div> Chip appears (small, optional)</div>
+          <div class="disc-step"><div class="disc-num green">2</div> If engaged → module expands with proof content</div>
+          <div class="disc-step"><div class="disc-num orange">3</div> Inside module → soft CTA ("Continue", "See plans")</div>
+          <div class="disc-step"><div class="disc-num rose">4</div> If ignored → try ONE alternate chip, then stop</div>
+        </div>
+      </div>
+
+      <div class="pattern-card">
+        <div class="pattern-card-header">
+          <div class="pattern-icon orange">🔄</div>
+          <div class="pattern-name">Unsteer Mechanics</div>
+        </div>
+        <div class="pattern-desc">Unsteering should feel like normal navigation, not "oops wrong." Subtle reordering of chip priority based on updated belief — no hard switches.</div>
+        <div class="unsteer-demo">
+          <div class="unsteer-row">
+            <div class="unsteer-label">probe 1:</div>
+            <div class="unsteer-chips">
+              <div class="usteer-chip first">💰 Price</div>
+              <div class="usteer-chip dim">🛡 Safety</div>
+              <div class="usteer-chip dim">★ Results</div>
+            </div>
+          </div>
+          <div class="unsteer-row">
+            <div class="unsteer-label" style="color:var(--orange)">ignored →</div>
+            <div class="unsteer-chips">
+              <div class="usteer-chip shifted">🛡 Safety</div>
+              <div class="usteer-chip dim">★ Results</div>
+              <div class="usteer-chip dim">💰 Price</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pattern-card">
+        <div class="pattern-card-header">
+          <div class="pattern-icon rose">🛑</div>
+          <div class="pattern-name">Two-Probe Limit</div>
+        </div>
+        <div class="pattern-desc">Strict policy: show best probe → if no engagement → show second-best → if still nothing → <strong>stop probing</strong>. Fall back to default flow. No spam. No psychoanalysis.</div>
+        <div class="disc-steps">
+          <div class="disc-step"><div class="disc-num cyan">1</div> Show best-guess probe</div>
+          <div class="disc-step"><div class="disc-num orange">2</div> If ignored → show second-best probe</div>
+          <div class="disc-step"><div class="disc-num rose">✗</div> <span style="color:var(--rose)">If ignored → stop. Default flow.</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SIGNALS: RIGHT / WRONG / TRUTH -->
+  <div class="signals-section">
+    <div class="section-label">How you know — right, wrong, and ground truth</div>
+    <div class="signals-grid">
+
+      <div class="signal-card">
+        <div class="signal-card-title"><div class="signal-dot" style="background:var(--green)"></div> Rightness (within-session)</div>
+        <div class="signal-items">
+          <div class="signal-item"><span class="signal-item-icon">✓</span> Probe engaged — clicked, expanded, dwelled ≥ threshold</div>
+          <div class="signal-item"><span class="signal-item-icon">✓</span> Post-probe progress — proceeded to next step within T seconds</div>
+          <div class="signal-item"><span class="signal-item-icon">✓</span> Reduced hesitation — fewer backtracks, faster completion</div>
+        </div>
+      </div>
+
+      <div class="signal-card">
+        <div class="signal-card-title"><div class="signal-dot" style="background:var(--rose)"></div> Wrongness (within-session)</div>
+        <div class="signal-items">
+          <div class="signal-item"><span class="signal-item-icon">✗</span> Probe shown but ignored</div>
+          <div class="signal-item"><span class="signal-item-icon">✗</span> User actively seeks a different topic (opens reviews after price push)</div>
+          <div class="signal-item"><span class="signal-item-icon">✗</span> User bounces shortly after the probe module</div>
+        </div>
+      </div>
+
+      <div class="signal-card">
+        <div class="signal-card-title"><div class="signal-dot" style="background:var(--purple)"></div> Ground Truth (ultimate outcome)</div>
+        <div class="signal-items">
+          <div class="signal-item"><span class="signal-item-icon">◎</span> <strong>Barrier-correct:</strong> did user engage with that barrier topic?</div>
+          <div class="signal-item"><span class="signal-item-icon">◎</span> <strong>Outcome-correct:</strong> did the intervention improve purchase probability?</div>
+          <div class="signal-item"><span class="signal-item-icon">◎</span> These don't always match — track both separately</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div class="footer-text">intent_mechanics · core mechanic v0.1 · probe → update → remedy → verify</div>
+    <div class="footer-dots">
+      <div class="footer-dot" style="background:var(--cyan)"></div>
+      <div class="footer-dot" style="background:var(--orange)"></div>
+      <div class="footer-dot" style="background:var(--green)"></div>
+      <div class="footer-dot" style="background:var(--purple)"></div>
+    </div>
+  </div>
+
+</div>
+<script>
+function toggleTheme() {
+  const html = document.documentElement;
+  html.setAttribute('data-theme', html.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+}
+</script>
+</body>
+</html>
